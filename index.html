@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>弘前市 税務サポートツール（汎用版）</title>
+
+<!-- ホーム画面追加用 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="税務">
+<meta name="theme-color" content="#0d1b2a">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  html { color-scheme: light; }
+  :root{
+    --bg:#f4f1ea; --ink:#14212e; --navy:#0d1b2a; --navy2:#1a2e42;
+    --card:#ffffff; --line:#e2ddd2; --muted:#5c6774;
+    --salmon:#e8704a; --green:#1a7a46; --greenbg:#edf7f0;
+    --red:#c0392b; --redbg:#fbeeec; --gold:#b07d20; --goldbg:#fbf3e0;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+    --sans:'Noto Sans JP',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.65;font-size:15px;-webkit-text-size-adjust:100%}
+  a{color:var(--salmon)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px 80px}
+
+  /* Header */
+  header{background:var(--navy);color:#fff;margin:0 -14px;padding:calc(22px + env(safe-area-inset-top)) 18px 18px;border-top:4px solid;border-image:linear-gradient(90deg,var(--red),var(--salmon),var(--gold)) 1}
+  .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#9fb0c0}
+  header h1{font-family:var(--serif);font-style:italic;font-weight:600;font-size:25px;margin:4px 0 2px;line-height:1.2}
+  header p{margin:0;color:#b4c2d0;font-size:12.5px}
+  .topctrl{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .topctrl label{font-size:11px;color:#9fb0c0;display:block;margin-bottom:3px;font-family:var(--mono);letter-spacing:.05em}
+  .topctrl .fld{background:#0a1622;border:1px solid #24384c;border-radius:8px;padding:7px 10px}
+  .topctrl input,.topctrl select{background:transparent;border:0;color:#fff;font-family:var(--mono);font-size:16px;width:110px;outline:none}
+  .disc{font-size:11px;color:#8b98a6;margin-top:12px;border-top:1px solid #22364a;padding-top:9px}
+
+  /* Tabs */
+  nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -14px 16px;padding:8px 10px;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto}
+  nav.tabs button{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--muted);font-family:var(--sans);font-size:13px;font-weight:500;padding:8px 13px;border-radius:20px;cursor:pointer;white-space:nowrap}
+  nav.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  .panel{display:none}
+  .panel.on{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.panel.on{animation:none}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px;margin-bottom:14px}
+  .card h2{font-family:var(--serif);font-style:italic;font-weight:600;font-size:19px;margin:0 0 3px}
+  .card h3{font-size:13px;font-family:var(--mono);letter-spacing:.05em;color:var(--salmon);text-transform:uppercase;margin:0 0 10px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+
+  /* Signal hero */
+  .signal{border-radius:12px;padding:18px;color:#fff;position:relative;overflow:hidden}
+  .signal.go{background:linear-gradient(135deg,#12613a,#1a7a46)}
+  .signal.no{background:linear-gradient(135deg,#8f2b20,#c0392b)}
+  .signal.na{background:linear-gradient(135deg,#334455,#1a2e42)}
+  .signal .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
+  .signal .big{font-family:var(--serif);font-style:italic;font-size:26px;font-weight:600;margin:5px 0 6px}
+  .signal .det{font-size:13px;opacity:.95}
+  .signal .nums{display:flex;gap:22px;margin-top:12px;font-family:var(--mono)}
+  .signal .nums div span{display:block;font-size:10px;opacity:.7;letter-spacing:.05em}
+  .signal .nums div b{font-size:19px;font-weight:600}
+
+  /* tripwire bar */
+  .trip{margin-top:6px}
+  .trip .track{height:14px;border-radius:8px;background:#ece7dc;overflow:hidden;position:relative;border:1px solid var(--line)}
+  .trip .fill{height:100%;border-radius:8px 0 0 8px;transition:width .4s ease}
+  .trip .meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:5px}
+
+  .verdicts{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
+  .vd{border:1px solid var(--line);border-radius:10px;padding:12px 13px;display:flex;gap:12px;align-items:flex-start}
+  .vd .badge{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;padding:4px 8px;border-radius:6px;white-space:nowrap;margin-top:1px}
+  .b-need{background:var(--redbg);color:var(--red)}
+  .b-no{background:var(--greenbg);color:var(--green)}
+  .b-warn{background:var(--goldbg);color:var(--gold)}
+  .vd .txt b{display:block;font-size:14px}
+  .vd .txt span{font-size:12.5px;color:var(--muted)}
+
+  /* forms + tables */
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+  .row .f{flex:1;min-width:96px}
+  .row label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px;font-family:var(--mono);letter-spacing:.03em}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:16px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--salmon);outline-offset:-1px;border-color:var(--salmon)}
+  .btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 15px;font-family:var(--sans);font-weight:500;font-size:13.5px;cursor:pointer}
+  .btn.sm{padding:6px 11px;font-size:12px}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn.danger{background:transparent;color:var(--red);border:1px solid #e6c4bf}
+  .btn:focus-visible{outline:2px solid var(--salmon);outline-offset:2px}
+  .modeseg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px;max-width:460px}
+  .modeseg button{flex:1;background:#fff;border:0;padding:9px 8px;font-family:var(--sans);font-size:12.5px;color:var(--muted);cursor:pointer;line-height:1.3}
+  .modeseg button+button{border-left:1px solid var(--line)}
+  .modeseg button.on{background:var(--navy);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  th,td{text-align:right;padding:8px 7px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  td.num{font-family:var(--mono)}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .empty{color:var(--muted);font-size:12.5px;text-align:center;padding:16px;border:1px dashed var(--line);border-radius:8px}
+  .stat{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .stat .s{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .stat .s span{font-size:10.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;display:block}
+  .stat .s b{font-family:var(--mono);font-size:18px}
+  .note{background:var(--goldbg);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px;font-size:12.5px;margin:12px 0}
+  .note.info{background:#eef4fb;border-color:#1a5276}
+  .note.ok{background:var(--greenbg);border-color:var(--green)}
+  .pill{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+  .duebar{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px}
+  .duebar.done{background:var(--greenbg);border-color:#bfe0cd}
+  .duebar.due{background:var(--goldbg);border-color:#e8d6a8}
+  textarea{width:100%;min-height:70px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12.5px}
+  .copybox{background:var(--navy);color:#dfe7ef;border-radius:10px;padding:14px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;line-height:1.7}
+  footer{text-align:center;color:var(--muted);font-size:11px;margin-top:24px;padding-bottom:env(safe-area-inset-bottom)}
+  .inl{font-family:var(--mono)}
+  .backupbar{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+  .backupbar.stale{background:var(--redbg);border-color:#e6c4bf}
+  .backupbar.fresh{background:var(--greenbg);border-color:#bfe0cd}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Hirosaki · Resident &amp; Income Tax Helper</div>
+  <h1>税務サポートツール</h1>
+  <p>SBI証券・住信SBI／特定口座（源泉あり）＋NISA／弘前市・青森県 — 汎用版</p>
+  <div class="topctrl">
+    <div class="fld"><label>対象年</label><select id="yearSel"></select></div>
+    <div class="fld"><label>現在レート ¥/$</label><input id="spotRate" type="number" step="0.01" placeholder="155.00"></div>
+  </div>
+  <div class="disc">自己確認用ツールです。税率は一般値（要確認）。最終申告は国税庁・弘前市の公式で照合してください。私は税理士ではありません。データはこの端末のブラウザ内にのみ保存されます。</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-t="judge" class="on">判定</button>
+  <button data-t="usd">ドル台帳</button>
+  <button data-t="mmf">外貨建MMF</button>
+  <button data-t="credit">控除</button>
+  <button data-t="sum">まとめ</button>
+</nav>
+
+<!-- ================= 判定 ================= -->
+<section class="panel on" id="p-judge">
+  <div class="card">
+    <h3>MMF移動シグナル</h3>
+    <div id="signalBox"></div>
+    <p class="sub" style="margin:12px 0 0">生ドルを外貨建MMFへ移す＝外貨預金側の為替差損益を実現するイベント（原則・要確認）。<b>現在レート ≤ 単価</b>なら差益が出ず、雑所得＝申告義務を生みません。</p>
+  </div>
+
+  <div class="card">
+    <h3>20万円トリップワイヤー</h3>
+    <div class="trip">
+      <div class="track"><div class="fill" id="tripFill"></div></div>
+      <div class="meta"><span id="tripNow">¥0</span><span>閾値 ¥200,000</span></div>
+    </div>
+    <p class="sub" style="margin:10px 0 0">給与以外の所得合計（FX雑所得＋その他雑所得）。特定口座・源泉ありを申告しない限り、ETF譲渡益・配当はここに<b>入りません</b>。</p>
+    <div class="verdicts" id="verdicts"></div>
+  </div>
+</section>
+
+<!-- ================= ドル台帳 ================= -->
+<section class="panel" id="p-usd">
+  <div class="card">
+    <h2>ドルプール台帳</h2>
+    <p class="sub">ドルの出入りを総平均法で管理します。取得は「配当（ドル＋申告レートで入力）」と「円転（投入円で入力）」の2通り。処分（MMF移動・円転）1件ごとに雑所得を自動計算します。</p>
+
+    <div class="stat">
+      <div class="s"><span>ドル残高</span><b id="uBal">$0.00</b></div>
+      <div class="s"><span>取得レート平均＝単価（総平均法 ¥/$）</span><b id="uAvg">—</b></div>
+      <div class="s"><span>実現雑所得 合計</span><b id="uReal">¥0</b></div>
+    </div>
+
+    <h3 style="margin-top:16px">取得を追加（プールにドルを入れる）</h3>
+    <div class="modeseg" id="lotMode">
+      <button class="on" data-m="rate" onclick="setLotMode('rate')">配当：ドル＋申告レートで入力</button>
+      <button data-m="jpy" onclick="setLotMode('jpy')">円転：投入円で入力</button>
+    </div>
+    <div class="row">
+      <div class="f" style="flex:1.1"><label>日付</label><input id="la_date" type="date"></div>
+      <div class="f"><label>取得ドル $</label><input id="la_usd" type="number" step="0.01" placeholder="2.31" oninput="lotPreview()"></div>
+      <div class="f" id="la_rateWrap"><label>申告レート ¥/$</label><input id="la_rate" type="number" step="0.0001" placeholder="161.14" oninput="lotPreview()"></div>
+      <div class="f" id="la_jpyWrap" style="display:none"><label>投入円 ¥</label><input id="la_jpy" type="number" placeholder="35000" oninput="lotPreview()"></div>
+    </div>
+    <div class="row">
+      <div class="f" style="flex:2"><label>メモ（例：SHV配当7/7・円転160円 など）</label><input id="la_note" type="text" placeholder="SHV配当 申告レート161.14"></div>
+      <button class="btn" onclick="addLot()">取得を記録</button>
+    </div>
+    <div class="sub" id="la_preview" style="margin:-2px 0 8px;min-height:16px"></div>
+    <table id="lotTbl"><thead><tr><th>日付</th><th>区分/メモ</th><th>投入¥</th><th>取得$</th><th>実効ﾚｰﾄ</th><th></th></tr></thead><tbody></tbody></table>
+
+    <h3 style="margin-top:18px">処分を追加（out）</h3>
+    <div class="row">
+      <div class="f" style="flex:1.1"><label>日付</label><input id="da_date" type="date"></div>
+      <div class="f"><label>処分ドル $</label><input id="da_usd" type="number" step="0.01" placeholder="500.00"></div>
+      <div class="f"><label>処分レート ¥/$</label><input id="da_rate" type="number" step="0.01" placeholder="154.00"></div>
+    </div>
+    <div class="row">
+      <div class="f"><label>用途</label><select id="da_kind"><option value="mmf">MMF移動</option><option value="yen">円転</option><option value="other">他資産購入</option></select></div>
+      <div class="f" style="flex:1.6"><label>メモ</label><input id="da_note" type="text" placeholder=""></div>
+      <button class="btn" onclick="addDisp()">処分を記録</button>
+    </div>
+    <table id="dispTbl"><thead><tr><th>日付</th><th>用途/メモ</th><th>処分$</th><th>ﾚｰﾄ</th><th>雑所得</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="note">雑所得＝処分$ ×（処分レート − 単価）。単価以下で処分すれば差損／トントンで課税所得を作りません。マイナスは他区分（給与・譲渡）と通算できない点に注意。</div>
+  </div>
+
+  <div class="card">
+    <h2>分配金の入力チェック（催促）</h2>
+    <p class="sub">保有銘柄の分配サイクルから今年の想定件数を出し、上のドルプールへ入力済みの件数と突き合わせます。「あと○件」は、まだドルプールに入れていない分配金（受取ドルと申告レート）が残っている、という意味です。取りこぼすと外貨建MMFへ移した時の為替差益がずれます。金額そのものはドルプールで管理し、ここは件数の消し込みだけを行います。</p>
+    <div id="dueList"></div>
+    <h3 style="margin-top:16px">銘柄を追加</h3>
+    <div class="row">
+      <div class="f"><label>ティッカー</label><input id="dv_tk" type="text" placeholder="SHV"></div>
+      <div class="f"><label>頻度</label><select id="dv_fq"><option value="12">毎月</option><option value="4">四半期</option><option value="2">半年</option><option value="1">年1回</option></select></div>
+      <div class="f"><label>年内の想定件数</label><input id="dv_exp" type="number" placeholder="9"></div>
+      <div class="f"><label>入力済み件数</label><input id="dv_done" type="number" placeholder="4"></div>
+      <button class="btn sm" onclick="addDiv()">追加</button>
+    </div>
+    <div class="note info">明細をチャットで共有いただければ、私（Claude）が「取得ドル＋申告レート」の下書きを出します。それを上のドルプールに入力し、この銘柄の「＋入力」で件数を進めてください。アプリ単体はネットに接続しないため、明細画像の自動読み取りはできません。</div>
+  </div>
+</section>
+
+<!-- ================= MMF ================= -->
+<section class="panel" id="p-mmf">
+  <div class="card">
+    <h2>外貨建MMF トラッカー</h2>
+    <p class="sub">特定口座（源泉あり）保有前提。売却・償還益は譲渡所得として口座内で源泉徴収 ＝ <b>原則申告不要</b>。ここは税義務ドライバーではなく、年一の把握用ダッシュボードです。</p>
+    <div class="stat">
+      <div class="s"><span>合計 $</span><b id="mUsd">$0.00</b></div>
+      <div class="s"><span>合計 ¥（取得）</span><b id="mJpy">¥0</b></div>
+      <div class="s"><span>平均取得ﾚｰﾄ</span><b id="mAvg">—</b></div>
+      <div class="s"><span>評価損益（現在ﾚｰﾄ）</span><b id="mPl">—</b></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="f" style="flex:1.1"><label>日付</label><input id="ma_date" type="date"></div>
+      <div class="f"><label>投入 $</label><input id="ma_usd" type="number" step="0.01" placeholder="500.00"></div>
+      <div class="f"><label>取得ﾚｰﾄ ¥/$</label><input id="ma_rate" type="number" step="0.01" placeholder="154.00"></div>
+      <button class="btn" onclick="addMmf()">記録</button>
+    </div>
+    <table id="mmfTbl"><thead><tr><th>日付</th><th>投入$</th><th>ﾚｰﾄ</th><th>円換算</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="note ok">合計・単価（平均取得レート）・為替損益は上のカードに年間累計で表示。CSVの約定単価下カッコ内が為替レートなので、そのまま転記できます。</div>
+  </div>
+</section>
+
+<!-- ================= 控除 ================= -->
+<section class="panel" id="p-credit">
+  <div class="card">
+    <h2>外国税額控除シミュレーター</h2>
+    <p class="sub">外国税額控除をあえて取りに行く場合の試算です。米ETF配当にかかった米国源泉税10%の一部を、確定申告で取り戻せる見込み額を出し、ワンストップ特例が失効するデメリットと比べます。概算です。</p>
+    <div class="row">
+      <div class="f"><label>外国源泉税額 ¥</label><input id="ftc_for" type="number" placeholder="0"></div>
+      <div class="f"><label>その年の所得税額 ¥</label><input id="ftc_tax" type="number" placeholder=""></div>
+    </div>
+    <div class="row">
+      <div class="f"><label>国外所得 ¥</label><input id="ftc_fi" type="number" placeholder=""></div>
+      <div class="f"><label>所得総額 ¥</label><input id="ftc_ti" type="number" placeholder=""></div>
+      <button class="btn sm" onclick="calcFtc()">計算</button>
+    </div>
+    <div id="ftcOut"></div>
+    <div class="note">所得税の控除限度額＝所得税額 ×（国外所得÷所得総額）。回収見込み＝min(外国源泉税, 限度額)の概算。復興特別所得税・住民税分の限度枠は別途あり（本ツールは簡易表示）。</div>
+  </div>
+
+  <div class="card">
+    <h2>ふるさと納税 整合チェック</h2>
+    <div class="row">
+      <div class="f"><label>寄付額合計 ¥</label><input id="fu_don" type="number" placeholder="0"></div>
+      <div class="f"><label>給与収入（目安用）¥</label><input id="fu_sal" type="number" placeholder=""></div>
+      <div class="f"><label>申告方式</label><select id="fu_mode"><option value="onestop">ワンストップ特例</option><option value="kakutei">確定申告</option></select></div>
+      <button class="btn sm" onclick="checkFuru()">チェック</button>
+    </div>
+    <div id="furuOut"></div>
+    <div class="note">確定申告をするとワンストップは自動失効。寄付を全額申告書へ記載し直す必要があります。上限は住民税所得割ベースの概算目安（独身・給与のみ想定／要確認）。</div>
+  </div>
+</section>
+
+<!-- ================= まとめ ================= -->
+<section class="panel" id="p-sum">
+  <div class="card">
+    <h2>年間サマリー</h2>
+    <p class="sub">どの申告に何を載せるか。下のブロックはコピーして控えに使えます。</p>
+    <div id="sumOut"></div>
+    <button class="btn ghost sm" style="margin-top:10px" onclick="copySum()">サマリーをコピー</button>
+  </div>
+
+  <div class="card">
+    <h2>データ管理</h2>
+    <p class="sub">保存先はこの端末のブラウザ内（localStorage）だけです。ホーム画面のアイコンを削除すると、記録も一緒に消えます。<b>入力したら書き出す</b>を習慣にしてください。</p>
+
+    <div class="backupbar" id="backupBar"></div>
+
+    <div class="row">
+      <button class="btn" onclick="exportData()">書き出す（JSON）</button>
+      <button class="btn ghost sm" onclick="document.getElementById('impFile').click()">読み込む（JSON）</button>
+      <input id="impFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this)">
+      <button class="btn ghost sm" onclick="showText()">テキストで表示</button>
+      <button class="btn danger sm" onclick="resetYear()">対象年をリセット</button>
+    </div>
+
+    <div id="textOut" style="display:none">
+      <label style="font-size:11px;color:var(--muted);font-family:var(--mono)">全データ（コピーしてメモ帳などに保存）</label>
+      <textarea id="textArea" readonly style="min-height:160px"></textarea>
+      <button class="btn ghost sm" style="margin-top:6px" onclick="copyText()">クリップボードにコピー</button>
+    </div>
+
+    <div class="note info" style="margin-top:14px">書き出しは iOS の共有シートを開きます。「"ファイル"に保存」→ iCloud Drive を選べば、端末が変わっても復元できます。復元は「読み込む」から同じJSONを選ぶだけです。</div>
+  </div>
+</section>
+
+<footer>税務サポートツール · 汎用版 · 数値はすべて要確認</footer>
+</div>
+
+<script>
+"use strict";
+const KEY='hirosaki_tax_v1';
+const BKEY='hirosaki_tax_lastbackup';
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const usd=n=>'$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rate=n=>(n||0).toFixed(2);
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let DB=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.years)return d;}catch(e){}return{cur:new Date().getFullYear(),years:{}};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){alert('保存できませんでした。端末の空き容量を確認し、「書き出す」で控えを取ってください。');}renderBackupBar();}
+function Y(){const y=DB.cur;if(!DB.years[y])DB.years[y]=blank();return DB.years[y];}
+function blank(){return{spot:null,lots:[],disps:[],mmf:[],divs:[{tk:'SHV',fq:12,exp:9,done:4}],other:0,paste:'',furu:{},ftc:{}};}
+
+/* ---- year selector ---- */
+function buildYears(){
+  const sel=document.getElementById('yearSel');
+  sel.innerHTML='';
+  const now=new Date().getFullYear();
+  const set=new Set([now-1,now,now+1,DB.cur]);
+  Object.keys(DB.years).forEach(y=>set.add(+y));
+  [...set].sort().forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y+'年分';sel.appendChild(o);});
+  sel.value=DB.cur;
+  sel.onchange=()=>{DB.cur=+sel.value;save();renderAll();};
+}
+
+/* ---- tabs ---- */
+document.querySelectorAll('#tabs button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    document.getElementById('p-'+b.dataset.t).classList.add('on');
+    window.scrollTo(0,0);
+  };
+});
+
+/* ---- spot rate ---- */
+const spotEl=document.getElementById('spotRate');
+spotEl.oninput=()=>{Y().spot=parseFloat(spotEl.value)||null;save();renderJudge();renderUsd();renderMmf();renderSum();};
+
+/* ================= calculations ================= */
+function usdAvg(){const y=Y();let j=0,u=0;y.lots.forEach(l=>{j+=l.jpy;u+=l.usd;});return u>0?j/u:null;}
+function usdIn(){let u=0;Y().lots.forEach(l=>u+=l.usd);return u;}
+function usdOut(){let u=0;Y().disps.forEach(d=>u+=d.usd);return u;}
+function usdBal(){return usdIn()-usdOut();}
+function realizedFX(){const a=usdAvg();if(a==null)return 0;let s=0;Y().disps.forEach(d=>{s+=d.usd*(d.rate-a);});return s;}
+function miscTotal(){return realizedFX()+(Y().other||0);}
+
+/* ================= 判定 ================= */
+function renderJudge(){
+  const y=Y(), avg=usdAvg(), spot=y.spot;
+  const box=document.getElementById('signalBox');
+  let cls='na',lab='データ待ち',big='—',det='単価か現在レートが未入力です。ドル台帳に取得を、上部に現在レートを入力してください。';
+  if(avg!=null&&spot!=null){
+    if(spot<=avg){cls='go';lab='移動の適期';big='GO';det='現在レートが単価以下。今MMFに入れても為替差益はゼロ以下＝申告義務を生みません。';}
+    else{cls='no';lab='差益が実現します';big='待機';det='現在レートが単価より円安。今入れると為替差益（雑所得）が発生し20万に効きます。単価以下まで待つのが無難。';}
+  }
+  box.className='signal '+cls;
+  box.innerHTML=`<div class="lab">${lab}</div><div class="big">${big}</div><div class="det">${det}</div>
+   <div class="nums"><div><span>単価 ¥/$</span><b>${avg!=null?rate(avg):'—'}</b></div><div><span>現在ﾚｰﾄ ¥/$</span><b>${spot!=null?rate(spot):'—'}</b></div><div><span>差 ¥/$</span><b>${(avg!=null&&spot!=null)?(spot-avg).toFixed(2):'—'}</b></div></div>`;
+
+  const m=miscTotal(), shown=Math.max(0,m);
+  const pct=Math.min(100,shown/200000*100);
+  const fill=document.getElementById('tripFill');
+  fill.style.width=pct+'%';
+  fill.style.background=m>200000?'var(--red)':(m>0?'var(--gold)':'var(--green)');
+  document.getElementById('tripNow').textContent=yen(m);
+
+  const v=document.getElementById('verdicts');
+  const filing=y.furu&&y.furu.mode==='kakutei';
+  let rows='';
+  if(m>200000){
+    rows+=vd('b-need','所得税：確定申告が必要','給与以外の所得が20万円超。確定申告の対象です。');
+    rows+=vd('b-warn','住民税','確定申告で連動（別途申告は不要）。');
+  }else if(m>0){
+    rows+=vd('b-no','所得税：申告不要','20万円以下。所得税の確定申告義務はありません（他要因が無ければ）。');
+    rows+=vd('b-need','住民税：弘前市へ申告が必要','20万ルールは所得税のみ。雑所得がある以上、住民税申告は別途必要になりえます。');
+  }else{
+    rows+=vd('b-no','所得税：申告不要','課税される給与以外の所得なし。');
+    rows+=vd('b-no','住民税：申告不要','特定口座・源泉ありのみなら追加申告なし。');
+  }
+  if(filing&&y.furu&&y.furu.don>0){
+    rows+=vd('b-warn','ふるさと納税','確定申告するならワンストップ失効。寄付を申告書へ記載を。');
+  }
+  v.innerHTML=rows;
+}
+function vd(b,t,s){const lab=b==='b-need'?'要対応':(b==='b-warn'?'注意':'不要');return `<div class="vd"><span class="badge ${b}">${lab}</span><div class="txt"><b>${t}</b><span>${s}</span></div></div>`;}
+
+/* ================= ドル台帳 ================= */
+let lotMode='rate';
+function setLotMode(m){
+  lotMode=m;
+  document.querySelectorAll('#lotMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  document.getElementById('la_rateWrap').style.display=(m==='rate')?'':'none';
+  document.getElementById('la_jpyWrap').style.display=(m==='jpy')?'':'none';
+  lotPreview();
+}
+function lotPreview(){
+  const u=parseFloat(document.getElementById('la_usd').value), el=document.getElementById('la_preview');
+  if(!(u>0)){el.textContent='';return;}
+  if(lotMode==='rate'){
+    const r=parseFloat(document.getElementById('la_rate').value);
+    el.innerHTML=r>0?`→ 投入円 <b>${yen(u*r)}</b>（$${u.toFixed(2)} × ${r} ¥/$）`:'';
+  }else{
+    const j=parseFloat(document.getElementById('la_jpy').value);
+    el.innerHTML=j>0?`→ 実効レート <b>${(j/u).toFixed(4)} ¥/$</b>`:'';
+  }
+}
+function addLot(){
+  const d=document.getElementById('la_date').value, u=parseFloat(document.getElementById('la_usd').value);
+  let j;
+  if(lotMode==='rate'){
+    const r=parseFloat(document.getElementById('la_rate').value);
+    if(!d||!(u>0)||!(r>0)){alert('日付・取得ドル・申告レートを入れてください。');return;}
+    j=u*r;
+  }else{
+    j=parseFloat(document.getElementById('la_jpy').value);
+    if(!d||!(u>0)||!(j>0)){alert('日付・取得ドル・投入円を入れてください。');return;}
+  }
+  Y().lots.push({id:uid(),date:d,jpy:j,usd:u,note:document.getElementById('la_note').value||'—'});
+  ['la_usd','la_rate','la_jpy','la_note'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
+  document.getElementById('la_preview').textContent='';
+  save();renderUsd();renderJudge();renderSum();
+}
+function addDisp(){
+  const d=document.getElementById('da_date').value, u=parseFloat(document.getElementById('da_usd').value), r=parseFloat(document.getElementById('da_rate').value);
+  if(!d||!(u>0)||!(r>0)){alert('日付・処分ドル・処分レートを入れてください。');return;}
+  Y().disps.push({id:uid(),date:d,usd:u,rate:r,kind:document.getElementById('da_kind').value,note:document.getElementById('da_note').value||''});
+  ['da_usd','da_rate','da_note'].forEach(i=>document.getElementById(i).value='');
+  save();renderUsd();renderJudge();renderSum();
+}
+function delLot(id){Y().lots=Y().lots.filter(x=>x.id!==id);save();renderUsd();renderJudge();renderSum();}
+function delDisp(id){Y().disps=Y().disps.filter(x=>x.id!==id);save();renderUsd();renderJudge();renderSum();}
+function renderUsd(){
+  const y=Y(),avg=usdAvg();
+  document.getElementById('uBal').textContent=usd(usdBal());
+  document.getElementById('uAvg').textContent=avg!=null?rate(avg):'—';
+  const rf=realizedFX(); const re=document.getElementById('uReal');
+  re.textContent=yen(rf); re.className=rf<0?'neg':'';
+  const lb=document.querySelector('#lotTbl tbody');
+  lb.innerHTML=y.lots.length?y.lots.map(l=>`<tr><td>${l.date}</td><td>${esc(l.note)}</td><td class="num">${yen(l.jpy)}</td><td class="num">${usd(l.usd)}</td><td class="num">${rate(l.jpy/l.usd)}</td><td><button class="btn danger sm" onclick="delLot('${l.id}')">×</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">取得の記録がありません</td></tr>';
+  const db=document.querySelector('#dispTbl tbody');
+  db.innerHTML=y.disps.length?y.disps.map(d=>{const g=avg!=null?d.usd*(d.rate-avg):0;const kn={mmf:'MMF移動',yen:'円転',other:'他資産'}[d.kind];return `<tr><td>${d.date}</td><td>${kn}${d.note?' / '+esc(d.note):''}</td><td class="num">${usd(d.usd)}</td><td class="num">${rate(d.rate)}</td><td class="num ${g<0?'neg':(g>0?'pos':'')}">${yen(g)}</td><td><button class="btn danger sm" onclick="delDisp('${d.id}')">×</button></td></tr>`;}).join(''):'<tr><td colspan="6" class="empty">処分の記録がありません</td></tr>';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ================= MMF ================= */
+function addMmf(){
+  const d=document.getElementById('ma_date').value, u=parseFloat(document.getElementById('ma_usd').value), r=parseFloat(document.getElementById('ma_rate').value);
+  if(!d||!(u>0)||!(r>0)){alert('日付・投入ドル・取得レートを入れてください。');return;}
+  Y().mmf.push({id:uid(),date:d,usd:u,rate:r});
+  ['ma_usd','ma_rate'].forEach(i=>document.getElementById(i).value='');
+  save();renderMmf();renderSum();
+}
+function delMmf(id){Y().mmf=Y().mmf.filter(x=>x.id!==id);save();renderMmf();renderSum();}
+function renderMmf(){
+  const y=Y();let u=0,j=0;y.mmf.forEach(m=>{u+=m.usd;j+=m.usd*m.rate;});
+  const avg=u>0?j/u:null;
+  document.getElementById('mUsd').textContent=usd(u);
+  document.getElementById('mJpy').textContent=yen(j);
+  document.getElementById('mAvg').textContent=avg!=null?rate(avg):'—';
+  const pl=(y.spot!=null&&u>0)?u*(y.spot-avg):null;
+  const ple=document.getElementById('mPl');
+  ple.textContent=pl!=null?yen(pl):'—';
+  ple.className=pl!=null?(pl<0?'neg':'pos'):'';
+  const b=document.querySelector('#mmfTbl tbody');
+  b.innerHTML=y.mmf.length?y.mmf.map(m=>`<tr><td>${m.date}</td><td class="num">${usd(m.usd)}</td><td class="num">${rate(m.rate)}</td><td class="num">${yen(m.usd*m.rate)}</td><td><button class="btn danger sm" onclick="delMmf('${m.id}')">×</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">MMFの記録がありません</td></tr>';
+}
+
+/* ================= 分配金 ================= */
+function addDiv(){
+  const tk=document.getElementById('dv_tk').value.trim().toUpperCase();
+  if(!tk){alert('ティッカーを入れてください。');return;}
+  Y().divs.push({tk,fq:+document.getElementById('dv_fq').value,exp:parseInt(document.getElementById('dv_exp').value)||0,done:parseInt(document.getElementById('dv_done').value)||0});
+  ['dv_tk','dv_exp','dv_done'].forEach(i=>document.getElementById(i).value='');
+  save();renderDiv();
+}
+function bump(i,f){const d=Y().divs[i];d.done=Math.max(0,Math.min(d.exp,(d.done||0)+f));save();renderDiv();}
+function delDivRow(i){Y().divs.splice(i,1);save();renderDiv();}
+function renderDiv(){
+  const y=Y();const wrap=document.getElementById('dueList');
+  if(!y.divs.length){wrap.innerHTML='<div class="empty">銘柄が登録されていません</div>';}
+  else{
+    wrap.innerHTML=y.divs.map((d,i)=>{
+      const rem=Math.max(0,(d.exp||0)-(d.done||0));
+      const done=rem===0;
+      const fq={12:'毎月',4:'四半期',2:'半年',1:'年1回'}[d.fq]||'';
+      return `<div class="duebar ${done?'done':'due'}">
+        <div><b class="inl">${esc(d.tk)}</b> <span class="pill">${fq}</span><br>
+        <span style="font-size:12px;color:var(--muted)">入力 ${d.done||0}/${d.exp||0} 件</span></div>
+        <div style="text-align:right">
+          <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:${done?'var(--green)':'var(--gold)'}">${done?'完了':'あと'+rem+'件'}</div>
+          <div style="margin-top:5px">
+            <button class="btn ghost sm" onclick="bump(${i},-1)">−</button>
+            <button class="btn sm" onclick="bump(${i},1)">＋入力</button>
+            <button class="btn danger sm" onclick="delDivRow(${i})">×</button>
+          </div>
+        </div></div>`;
+    }).join('');
+  }
+}
+
+/* ================= 控除 ================= */
+function calcFtc(){
+  const f=parseFloat(document.getElementById('ftc_for').value)||0;
+  const t=parseFloat(document.getElementById('ftc_tax').value)||0;
+  const fi=parseFloat(document.getElementById('ftc_fi').value)||0;
+  const ti=parseFloat(document.getElementById('ftc_ti').value)||0;
+  const out=document.getElementById('ftcOut');
+  if(!(t>0)||!(ti>0)){out.innerHTML='<div class="note">所得税額と所得総額を入れてください。</div>';return;}
+  const limit=t*(fi/ti);
+  const rec=Math.min(f,limit);
+  Y().ftc={f,t,fi,ti};save();
+  out.innerHTML=`<div class="stat">
+    <div class="s"><span>所得税の控除限度額</span><b>${yen(limit)}</b></div>
+    <div class="s"><span>回収見込み（概算）</span><b class="pos">${yen(rec)}</b></div>
+  </div>
+  <div class="note ${rec<3000?'':'ok'}">${rec<3000?'回収見込みは小さめ。ワンストップ失効・申告手間のデメリットと天秤に。':'回収メリットが手間を上回る可能性。確定申告する場合はふるさと納税を申告書へ記載。'}</div>`;
+}
+
+/* ================= ふるさと納税 ================= */
+function checkFuru(){
+  const don=parseFloat(document.getElementById('fu_don').value)||0;
+  const sal=parseFloat(document.getElementById('fu_sal').value)||0;
+  const mode=document.getElementById('fu_mode').value;
+  Y().furu={don,sal,mode};save();
+  let cap=null;
+  if(sal>0){
+    if(sal<=2750000)cap=sal*0.008;
+    else if(sal<=3750000)cap=sal*0.012;
+    else if(sal<=5750000)cap=sal*0.017;
+    else if(sal<=7750000)cap=sal*0.022;
+    else cap=sal*0.028;
+  }
+  const filing=miscTotal()>200000;
+  const out=document.getElementById('furuOut');
+  let html='<div class="stat">';
+  if(cap!=null)html+=`<div class="s"><span>控除上限の目安</span><b>${yen(cap)}</b></div>`;
+  html+=`<div class="s"><span>現在の寄付額</span><b>${yen(don)}</b></div></div>`;
+  if(mode==='onestop'&&filing){
+    html+='<div class="note">20万超で確定申告が必要な見込みです。<b>ワンストップは失効</b>します。方式を確定申告に切り替え、寄付を申告書へ記載してください。</div>';
+  }else if(mode==='kakutei'){
+    html+='<div class="note info">確定申告方式：ワンストップは使えません。寄付金受領証明書を添付し、寄付全額を申告書へ記載します。</div>';
+  }else{
+    html+='<div class="note ok">ワンストップ特例で完結見込み（5自治体以内・他に確定申告理由が無ければ）。</div>';
+  }
+  if(cap!=null&&don>cap)html+='<div class="note">寄付額が目安上限を超えています。超過分は自己負担になりえます（目安は要確認）。</div>';
+  out.innerHTML=html;
+  renderJudge();
+}
+
+/* ================= まとめ ================= */
+function renderSum(){
+  const y=Y(),avg=usdAvg();
+  let mu=0,mj=0;y.mmf.forEach(m=>{mu+=m.usd;mj+=m.usd*m.rate;});
+  const m=miscTotal();
+  const route=m>200000?'所得税：確定申告が必要 ／ 住民税：連動':(m>0?'所得税：申告不要 ／ 住民税：弘前市へ申告':'追加申告なし');
+  const txt=
+`【${DB.cur}年分 税務サマリー】要確認
+─ 為替雑所得（実現） : ${yen(realizedFX())}
+─ その他雑所得       : ${yen(y.other||0)}
+─ 雑所得 合計         : ${yen(m)}  （閾値 200,000）
+─ 申告ルート          : ${route}
+
+＜ドルプール（総平均）＞
+  残高 ${usd(usdBal())} / 単価 ${avg!=null?rate(avg):'—'} ¥/$ / 現在ﾚｰﾄ ${y.spot!=null?rate(y.spot):'—'}
+  MMF移動シグナル : ${(avg!=null&&y.spot!=null)?(y.spot<=avg?'GO（差益なし）':'待機（差益実現）'):'—'}
+
+＜外貨建MMF（特定・源泉あり／原則申告不要）＞
+  合計 ${usd(mu)} / 取得計 ${yen(mj)} / 平均ﾚｰﾄ ${mu>0?rate(mj/mu):'—'} ¥/$
+
+＜分配金 入力状況＞
+${y.divs.map(d=>`  ${d.tk}: ${d.done||0}/${d.exp||0} 件（残 ${Math.max(0,(d.exp||0)-(d.done||0))}）`).join('\n')||'  （未登録）'}
+
+＜ふるさと納税＞
+  寄付 ${yen(y.furu&&y.furu.don||0)} / 方式 ${y.furu&&y.furu.mode==='kakutei'?'確定申告':'ワンストップ'}${(m>200000&&y.furu&&y.furu.mode==='onestop')?' → 要切替（失効）':''}`;
+  document.getElementById('sumOut').innerHTML='<div class="copybox" id="copyText">'+esc(txt)+'</div>';
+}
+function copySum(){
+  const t=document.getElementById('copyText').innerText;
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>alert('コピーしました。'),()=>alert('コピーできませんでした。長押しで選択してください。'));}
+  else{alert('コピーできませんでした。長押しで選択してください。');}
+}
+
+/* ================= データ管理 ================= */
+function backupName(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  return `tax_${DB.cur}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+}
+async function exportData(){
+  const json=JSON.stringify(DB,null,2);
+  const name=backupName();
+  /* iOS: 共有シートを優先（ホーム画面起動でも確実にファイル保存できる） */
+  try{
+    const file=new File([json],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file]});
+      markBackup();
+      return;
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError'){return;}
+  }
+  /* 通常ブラウザ：ダウンロード */
+  try{
+    const blob=new Blob([json],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    markBackup();
+  }catch(e){
+    showText();
+    alert('ファイル書き出しに失敗しました。下のテキストをコピーして保存してください。');
+  }
+}
+function importData(el){
+  const file=el.files&&el.files[0];
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let d;
+    try{d=JSON.parse(r.result);}catch(e){alert('JSONとして読めませんでした。ファイルを確認してください。');el.value='';return;}
+    if(!d||typeof d!=='object'||!d.years){alert('このツールの書き出しファイルではないようです。');el.value='';return;}
+    const yrs=Object.keys(d.years).join('、')||'（データなし）';
+    if(!confirm('現在の記録をすべて上書きします。\n\n読み込む年：'+yrs+'\n\n※心配なら先に「書き出す」で控えを取ってください。\n続けますか？')){el.value='';return;}
+    DB=d;
+    if(!DB.cur||!DB.years[DB.cur]){DB.cur=+Object.keys(DB.years)[0]||new Date().getFullYear();}
+    save();
+    alert('読み込みました。');
+    location.reload();
+  };
+  r.onerror=()=>{alert('ファイルを読めませんでした。');el.value='';};
+  r.readAsText(file);
+}
+function showText(){
+  const box=document.getElementById('textOut');
+  box.style.display='block';
+  document.getElementById('textArea').value=JSON.stringify(DB,null,2);
+}
+function copyText(){
+  const t=document.getElementById('textArea').value;
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{markBackup();alert('コピーしました。メモアプリなどに貼り付けて保存してください。');},()=>alert('コピーできませんでした。長押しで全選択してください。'));}
+  else{alert('コピーできませんでした。長押しで全選択してください。');}
+}
+function markBackup(){try{localStorage.setItem(BKEY,new Date().toISOString());}catch(e){}renderBackupBar();}
+function renderBackupBar(){
+  const bar=document.getElementById('backupBar');
+  if(!bar)return;
+  const last=localStorage.getItem(BKEY);
+  if(!last){
+    bar.className='backupbar stale';
+    bar.innerHTML='<span><b>控えがありません。</b>入力後は必ず書き出してください。</span>';
+    return;
+  }
+  const d=new Date(last);
+  const days=Math.floor((Date.now()-d.getTime())/86400000);
+  const stale=days>=14;
+  bar.className='backupbar '+(stale?'stale':'fresh');
+  bar.innerHTML=`<span>最後の書き出し：<b class="inl">${d.toLocaleDateString('ja-JP')}</b>（${days}日前）</span>${stale?'<span style="color:var(--red);font-weight:600">要更新</span>':''}`;
+}
+function resetYear(){
+  if(!confirm(DB.cur+'年分のデータを消去します。元に戻せません。\n先に「書き出す」で控えを取りましたか？')) return;
+  if(!confirm('本当に'+DB.cur+'年分を消去しますか？')) return;
+  DB.years[DB.cur]=blank();save();renderAll();
+}
+
+/* ================= boot ================= */
+function renderAll(){
+  buildYears();
+  spotEl.value=Y().spot!=null?Y().spot:'';
+  const f=Y().ftc||{};document.getElementById('ftc_for').value=f.f||'';document.getElementById('ftc_tax').value=f.t||'';document.getElementById('ftc_fi').value=f.fi||'';document.getElementById('ftc_ti').value=f.ti||'';
+  const fu=Y().furu||{};document.getElementById('fu_don').value=fu.don||'';document.getElementById('fu_sal').value=fu.sal||'';document.getElementById('fu_mode').value=fu.mode||'onestop';
+  renderJudge();renderUsd();renderMmf();renderDiv();renderSum();renderBackupBar();
+}
+document.querySelectorAll('input[type=date]').forEach(i=>{
+  const d=new Date();
+  i.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+});
+renderAll();
+</script>
+</body>
+</html>
