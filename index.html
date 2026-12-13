@@ -39,6 +39,11 @@
   .topctrl .fld{background:#0a1622;border:1px solid #24384c;border-radius:8px;padding:7px 10px}
   .topctrl input,.topctrl select{background:transparent;border:0;color:#fff;font-family:var(--mono);font-size:16px;width:110px;outline:none}
   .disc{font-size:11px;color:#8b98a6;margin-top:12px;border-top:1px solid #22364a;padding-top:9px}
+  .rbtn{background:transparent;border:0;color:#fff;font-family:var(--mono);font-size:15px;padding:2px 0;cursor:pointer;white-space:nowrap}
+  .rbtn:disabled{opacity:.5}
+  .ratemeta{font-family:var(--mono);font-size:11px;color:#9fb0c0;margin-top:8px;line-height:1.5}
+  .ratemeta.warn{color:#f3b98a}
+  .ratemeta a{color:#9fb0c0}
 
   /* Tabs */
   nav.tabs{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -14px 16px;padding:8px 10px;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto}
@@ -60,6 +65,9 @@
   .signal.go{background:linear-gradient(135deg,#12613a,#1a7a46)}
   .signal.no{background:linear-gradient(135deg,#8f2b20,#c0392b)}
   .signal.na{background:linear-gradient(135deg,#334455,#1a2e42)}
+  .signal.edge{background:linear-gradient(135deg,#7a5a12,#b07d20)}
+  .signal .ext{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;line-height:1.6}
+  .signal .ext b{font-family:var(--mono)}
   .signal .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
   .signal .big{font-family:var(--serif);font-style:italic;font-size:26px;font-weight:600;margin:5px 0 6px}
   .signal .det{font-size:13px;opacity:.95}
@@ -133,9 +141,10 @@
   <p>SBI証券・住信SBI／特定口座（源泉あり）＋NISA／弘前市・青森県 — 汎用版</p>
   <div class="topctrl">
     <div class="fld"><label>対象年</label><select id="yearSel"></select></div>
-    <div class="fld"><label>現在レート ¥/$</label><input id="spotRate" type="number" step="0.01" placeholder="155.00"></div>
+    <div class="fld"><label>現在レート ¥/$</label><div style="display:flex;align-items:center;gap:8px"><input id="spotRate" type="number" step="0.01" placeholder="155.00" style="width:92px"><button id="rateBtn" class="rbtn" onclick="fetchRate(true)" aria-label="為替レートを自動取得">↻</button></div></div>
   </div>
-  <div class="disc">自己確認用ツールです。税率は一般値（要確認）。最終申告は国税庁・弘前市の公式で照合してください。私は税理士ではありません。データはこの端末のブラウザ内にのみ保存されます。</div>
+  <div class="ratemeta" id="rateMeta"></div>
+  <div class="disc">自己確認用ツールです。税率は一般値（要確認）。最終申告は国税庁・弘前市の公式で照合してください。私は税理士ではありません。データはこの端末のブラウザ内にのみ保存されます。為替レートの取得時だけ外部の公開データにアクセスします（記録は送信しません）。</div>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -151,7 +160,7 @@
   <div class="card">
     <h3>MMF移動シグナル</h3>
     <div id="signalBox"></div>
-    <p class="sub" style="margin:12px 0 0">生ドルを外貨建MMFへ移す＝外貨預金側の為替差損益を実現するイベント（原則・要確認）。<b>現在レート ≤ 単価</b>なら差益が出ず、雑所得＝申告義務を生みません。</p>
+    <p class="sub" style="margin:12px 0 0">生ドルを外貨建MMFへ移す＝外貨預金側の為替差損益を実現するイベント（原則・要確認）。<b>現在レート ≤ 単価</b>なら差益が出ず、雑所得＝申告義務を生みません。自動取得のレートは1日1回更新の市場の参考値で、SBIの適用レート（TTM）とは数十銭ずれます。単価との差が±0.5円以内なら「要確認」とし、SBIのレートを手入力して確かめる運用にしています。</p>
   </div>
 
   <div class="card">
@@ -175,7 +184,9 @@
       <div class="s"><span>ドル残高</span><b id="uBal">$0.00</b></div>
       <div class="s"><span>取得レート平均＝単価（総平均法 ¥/$）</span><b id="uAvg">—</b></div>
       <div class="s"><span>実現雑所得 合計</span><b id="uReal">¥0</b></div>
+      <div class="s"><span>今 全額をMMFへ移すと（現在ﾚｰﾄ）</span><b id="uIfNow">—</b></div>
     </div>
+    <div id="carryBox"></div>
 
     <h3 style="margin-top:16px">取得を追加（プールにドルを入れる）</h3>
     <div class="modeseg" id="lotMode">
@@ -222,7 +233,7 @@
       <div class="f"><label>入力済み件数</label><input id="dv_done" type="number" placeholder="4"></div>
       <button class="btn sm" onclick="addDiv()">追加</button>
     </div>
-    <div class="note info">明細をチャットで共有いただければ、私（Claude）が「取得ドル＋申告レート」の下書きを出します。それを上のドルプールに入力し、この銘柄の「＋入力」で件数を進めてください。アプリ単体はネットに接続しないため、明細画像の自動読み取りはできません。</div>
+    <div class="note info">明細をチャットで共有いただければ、私（Claude）が「取得ドル＋申告レート」の下書きを出します。それを上のドルプールに入力し、この銘柄の「＋入力」で件数を進めてください。アプリは為替レートの取得以外ではネットに接続しないため、明細画像の自動読み取りはできません。</div>
   </div>
 </section>
 
@@ -312,7 +323,7 @@
   </div>
 </section>
 
-<footer>税務サポートツール · 汎用版 · 数値はすべて要確認</footer>
+<footer>税務サポートツール · 汎用版 v2（為替レート自動取得）· 数値はすべて要確認</footer>
 </div>
 
 <script>
@@ -327,8 +338,15 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 let DB=load();
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.years)return d;}catch(e){}return{cur:new Date().getFullYear(),years:{}};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){alert('保存できませんでした。端末の空き容量を確認し、「書き出す」で控えを取ってください。');}renderBackupBar();}
-function Y(){const y=DB.cur;if(!DB.years[y])DB.years[y]=blank();return DB.years[y];}
-function blank(){return{spot:null,lots:[],disps:[],mmf:[],divs:[{tk:'SHV',fq:12,exp:9,done:4}],other:0,paste:'',furu:{},ftc:{}};}
+function Y(){const y=DB.cur;if(!DB.years[y])DB.years[y]=blank(y);return DB.years[y];}
+/* 新しい年：分配金の銘柄は前年から引き継ぎ（件数は0から）、レートは前年の値を仮置き */
+function blank(yr){
+  const prev=(yr!=null)?DB.years[yr-1]:null;
+  const divs=(prev&&prev.divs&&prev.divs.length)?prev.divs.map(d=>({tk:d.tk,fq:d.fq,exp:d.fq,done:0})):[{tk:'SHV',fq:12,exp:12,done:0}];
+  const r=prev||{};
+  return{spot:r.spot!=null?r.spot:null,spotSrc:r.spotSrc||null,spotLink:r.spotLink||null,spotAt:r.spotAt||null,spotDay:r.spotDay||null,spotFetched:r.spotFetched||null,
+    lots:[],disps:[],mmf:[],divs,other:0,paste:'',furu:{},ftc:{}};
+}
 
 /* ---- year selector ---- */
 function buildYears(){
@@ -339,7 +357,7 @@ function buildYears(){
   Object.keys(DB.years).forEach(y=>set.add(+y));
   [...set].sort().forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y+'年分';sel.appendChild(o);});
   sel.value=DB.cur;
-  sel.onchange=()=>{DB.cur=+sel.value;save();renderAll();};
+  sel.onchange=()=>{DB.cur=+sel.value;save();renderAll();autoRate();};
 }
 
 /* ---- tabs ---- */
@@ -355,28 +373,116 @@ document.querySelectorAll('#tabs button').forEach(b=>{
 
 /* ---- spot rate ---- */
 const spotEl=document.getElementById('spotRate');
-spotEl.oninput=()=>{Y().spot=parseFloat(spotEl.value)||null;save();renderJudge();renderUsd();renderMmf();renderSum();};
+spotEl.oninput=()=>{
+  const y=Y(),n=new Date().toISOString();
+  y.spot=parseFloat(spotEl.value)||null;y.spotSrc='手入力';y.spotLink=null;y.spotDay=null;y.spotAt=n;y.spotFetched=n;
+  save();refreshAfterRate();
+};
+function refreshAfterRate(){renderRateMeta();renderJudge();renderUsd();renderMmf();renderSum();}
+
+/* ---- 為替レートの自動取得（APIキー不要の公開データ。上から順に試す） ---- */
+const RATE_SRC=[
+  {name:'ExchangeRate-API',link:'https://www.exchangerate-api.com',url:'https://open.er-api.com/v6/latest/USD',
+   parse:j=>(j&&j.result==='success'&&j.rates)?{r:+j.rates.JPY,at:j.time_last_update_unix?j.time_last_update_unix*1000:Date.now(),day:null}:null},
+  {name:'Frankfurter（ECB）',link:'https://frankfurter.dev',url:'https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY',
+   parse:j=>(j&&j.rates&&j.date)?{r:+j.rates.JPY,at:Date.parse(j.date+'T15:00:00Z'),day:j.date}:null},
+  {name:'currency-api',link:'https://github.com/fawazahmed0/exchange-api',url:'https://latest.currency-api.pages.dev/v1/currencies/usd.min.json',
+   parse:j=>(j&&j.usd&&j.date)?{r:+j.usd.jpy,at:Date.parse(j.date+'T00:00:00Z'),day:j.date}:null}
+];
+const BAND=0.5;          /* 自動取得レートでの「境界付近」の幅（円） */
+let rateBusy=false, rateFail=false;
+async function getJSON(url,ms){
+  const c=('AbortController' in window)?new AbortController():null;
+  const t=c?setTimeout(()=>c.abort(),ms):null;
+  try{const res=await fetch(url,{cache:'no-store',signal:c?c.signal:undefined});if(!res.ok)throw new Error('HTTP '+res.status);return await res.json();}
+  finally{if(t)clearTimeout(t);}
+}
+async function fetchRate(byUser){
+  if(rateBusy)return;
+  rateBusy=true;
+  const btn=document.getElementById('rateBtn');btn.disabled=true;btn.textContent='…';
+  let ok=false;
+  for(const s of RATE_SRC){
+    try{
+      const p=s.parse(await getJSON(s.url,6000));
+      if(p&&p.r>50&&p.r<400){
+        const y=Y();
+        y.spot=Math.round(p.r*100)/100;y.spotSrc=s.name;y.spotLink=s.link;
+        y.spotAt=new Date(isNaN(p.at)?Date.now():p.at).toISOString();y.spotDay=p.day||null;y.spotFetched=new Date().toISOString();
+        spotEl.value=y.spot;ok=true;save();break;
+      }
+    }catch(e){}
+  }
+  rateFail=!ok;rateBusy=false;btn.disabled=false;btn.textContent='↻';
+  refreshAfterRate();
+  if(!ok&&byUser)alert('為替レートを取得できませんでした。通信状態を確認するか、SBIのレートを手入力してください。');
+}
+/* 起動時・アプリに戻った時：直近1時間の手入力は尊重し、30分以内に取得済みなら再取得しない */
+function autoRate(){
+  const y=Y();
+  if(isManual(y)&&y.spot!=null&&rateAgeH(y)<1)return;
+  if(!isManual(y)&&y.spotFetched&&(Date.now()-Date.parse(y.spotFetched))<30*60000)return;
+  fetchRate(false);
+}
+function isManual(y){return !y.spotSrc||y.spotSrc==='手入力';}
+function rateAgeH(y){const t=y.spotAt?Date.parse(y.spotAt):NaN;return isNaN(t)?Infinity:(Date.now()-t)/3600000;}
+function rateStale(y){return y.spot!=null&&rateAgeH(y)>(isManual(y)?24:96);}
+function fmtDT(iso){return new Date(iso).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+function rateWhen(y){
+  if(y.spotDay){const p=y.spotDay.split('-');return `${+p[1]}/${+p[2]}（日次）`;}
+  return y.spotAt?fmtDT(y.spotAt):'日時不明（以前の手入力）';
+}
+function renderRateMeta(){
+  const y=Y(), el=document.getElementById('rateMeta');
+  if(y.spot==null){el.className='ratemeta warn';el.textContent=rateFail?'自動取得に失敗しました。レートを手入力してください。':'レート未設定（↻ で取得）';return;}
+  const stale=rateStale(y), man=isManual(y);
+  const link=(!man&&y.spotLink)?` · <a href="${y.spotLink}" target="_blank" rel="noopener">${y.spotSrc==='ExchangeRate-API'?'Rates By Exchange Rate API':'出典'}</a>`:'';
+  el.className='ratemeta'+((stale||rateFail)?' warn':'');
+  el.innerHTML=`${esc(man?'手入力':y.spotSrc)} · ${esc(rateWhen(y))}時点${rateFail?' · 取得失敗（前回値を表示）':''}${stale?' · 古い可能性':''}${link}`;
+}
+/* 判定：go / edge（境界付近）/ no / stale（レートが古い）/ na */
+function sigOf(avg,y){
+  if(avg==null||y.spot==null)return 'na';
+  if(rateStale(y))return 'stale';
+  const d=y.spot-avg, band=isManual(y)?0:BAND;
+  if(band===0)return d<=0?'go':'no';
+  if(d<=-band)return 'go';
+  if(d<band)return 'edge';
+  return 'no';
+}
+function sigLabel(avg,y){return {go:'GO（差益なし）',no:'待機（差益実現）',edge:'要確認（境界付近）',stale:'要更新（レートが古い）',na:'—'}[sigOf(avg,y)];}
 
 /* ================= calculations ================= */
-function usdAvg(){const y=Y();let j=0,u=0;y.lots.forEach(l=>{j+=l.jpy;u+=l.usd;});return u>0?j/u:null;}
+function avgOf(y){let j=0,u=0;y.lots.forEach(l=>{j+=l.jpy;u+=l.usd;});return u>0?j/u:null;}
+function balOf(y){let i=0,o=0;y.lots.forEach(l=>i+=l.usd);y.disps.forEach(d=>o+=d.usd);return i-o;}
+function usdAvg(){return avgOf(Y());}
 function usdIn(){let u=0;Y().lots.forEach(l=>u+=l.usd);return u;}
 function usdOut(){let u=0;Y().disps.forEach(d=>u+=d.usd);return u;}
-function usdBal(){return usdIn()-usdOut();}
+function usdBal(){return balOf(Y());}
 function realizedFX(){const a=usdAvg();if(a==null)return 0;let s=0;Y().disps.forEach(d=>{s+=d.usd*(d.rate-a);});return s;}
 function miscTotal(){return realizedFX()+(Y().other||0);}
 
 /* ================= 判定 ================= */
 function renderJudge(){
-  const y=Y(), avg=usdAvg(), spot=y.spot;
+  const y=Y(), avg=usdAvg(), spot=y.spot, bal=usdBal();
   const box=document.getElementById('signalBox');
-  let cls='na',lab='データ待ち',big='—',det='単価か現在レートが未入力です。ドル台帳に取得を、上部に現在レートを入力してください。';
-  if(avg!=null&&spot!=null){
-    if(spot<=avg){cls='go';lab='移動の適期';big='GO';det='現在レートが単価以下。今MMFに入れても為替差益はゼロ以下＝申告義務を生みません。';}
-    else{cls='no';lab='差益が実現します';big='待機';det='現在レートが単価より円安。今入れると為替差益（雑所得）が発生し20万に効きます。単価以下まで待つのが無難。';}
+  const st=sigOf(avg,y);
+  const d=(avg!=null&&spot!=null)?spot-avg:null;
+  const C={
+    na:['na','データ待ち','—','単価か現在レートがありません。ドル台帳に取得を記録し、上部の「↻」でレートを取得してください。'],
+    stale:['na','レートが古い','要更新',`現在レートは${rateWhen(y)}のものです。「↻」で取得するか、SBIのレートを手入力してから判定してください。`],
+    go:['go','移動の適期','GO',`現在レートが単価より${d!=null?Math.abs(d).toFixed(2):'—'}円円高。今MMFへ移しても為替差益は出ません（雑所得ゼロ以下）。`],
+    edge:['edge','境界付近','要確認',`単価との差が${d!=null?(d>0?'+':'')+d.toFixed(2):'—'}円と小さく、自動取得のレートとSBIの適用レート（TTM）のずれで判定が変わりえます。移す前にSBIのレートを上の欄へ手入力してください。`],
+    no:['no','差益が実現します','待機','現在レートが単価より円安。今移すと為替差益（雑所得）が出ます。単価以下まで待つのが無難です。']
+  }[st];
+  let ext='';
+  if(st!=='stale'&&d!=null){
+    if(bal>0.004){const g=bal*d;ext+=`<div>今 ${usd(bal)} を移すと：<b>${yen(g)}</b>${g>0?'（差益＝雑所得）':'（差損・課税なし）'}</div>`;}
+    if(d>0)ext+=`<div>単価まで：あと <b>${d.toFixed(2)}円</b> の円高（${(-(d/spot)*100).toFixed(2)}%）</div>`;
   }
-  box.className='signal '+cls;
-  box.innerHTML=`<div class="lab">${lab}</div><div class="big">${big}</div><div class="det">${det}</div>
-   <div class="nums"><div><span>単価 ¥/$</span><b>${avg!=null?rate(avg):'—'}</b></div><div><span>現在ﾚｰﾄ ¥/$</span><b>${spot!=null?rate(spot):'—'}</b></div><div><span>差 ¥/$</span><b>${(avg!=null&&spot!=null)?(spot-avg).toFixed(2):'—'}</b></div></div>`;
+  box.className='signal '+C[0];
+  box.innerHTML=`<div class="lab">${C[1]}</div><div class="big">${C[2]}</div><div class="det">${C[3]}</div>
+   <div class="nums"><div><span>単価 ¥/$</span><b>${avg!=null?rate(avg):'—'}</b></div><div><span>現在ﾚｰﾄ ¥/$</span><b>${spot!=null?rate(spot):'—'}</b></div><div><span>差 ¥/$</span><b>${d!=null?(d>0?'+':'')+d.toFixed(2):'—'}</b></div></div>${ext?`<div class="ext">${ext}</div>`:''}`;
 
   const m=miscTotal(), shown=Math.max(0,m);
   const pct=Math.min(100,shown/200000*100);
@@ -456,12 +562,37 @@ function renderUsd(){
   document.getElementById('uAvg').textContent=avg!=null?rate(avg):'—';
   const rf=realizedFX(); const re=document.getElementById('uReal');
   re.textContent=yen(rf); re.className=rf<0?'neg':'';
+  const ifn=document.getElementById('uIfNow'), bal=usdBal();
+  if(avg!=null&&y.spot!=null&&bal>0.004){
+    const g=bal*(y.spot-avg);
+    ifn.textContent=rateStale(y)?'要更新':yen(g)+(g>0?' 差益':' 差損');
+    ifn.className=rateStale(y)?'':(g>0?'neg':'pos');
+  }else{ifn.textContent='—';ifn.className='';}
+  renderCarry();
   const lb=document.querySelector('#lotTbl tbody');
   lb.innerHTML=y.lots.length?y.lots.map(l=>`<tr><td>${l.date}</td><td>${esc(l.note)}</td><td class="num">${yen(l.jpy)}</td><td class="num">${usd(l.usd)}</td><td class="num">${rate(l.jpy/l.usd)}</td><td><button class="btn danger sm" onclick="delLot('${l.id}')">×</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">取得の記録がありません</td></tr>';
   const db=document.querySelector('#dispTbl tbody');
   db.innerHTML=y.disps.length?y.disps.map(d=>{const g=avg!=null?d.usd*(d.rate-avg):0;const kn={mmf:'MMF移動',yen:'円転',other:'他資産'}[d.kind];return `<tr><td>${d.date}</td><td>${kn}${d.note?' / '+esc(d.note):''}</td><td class="num">${usd(d.usd)}</td><td class="num">${rate(d.rate)}</td><td class="num ${g<0?'neg':(g>0?'pos':'')}">${yen(g)}</td><td><button class="btn danger sm" onclick="delDisp('${d.id}')">×</button></td></tr>`;}).join(''):'<tr><td colspan="6" class="empty">処分の記録がありません</td></tr>';
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---- 前年繰越（前年末の残高を、前年の単価で1件の取得として入れる） ---- */
+function hasCarry(y){return y.lots.some(l=>l.carry||/^前年繰越/.test(l.note||''));}
+function renderCarry(){
+  const box=document.getElementById('carryBox'), py=DB.years[DB.cur-1];
+  if(!py||!py.lots||!py.lots.length||hasCarry(Y())){box.innerHTML='';return;}
+  const b=Math.round(balOf(py)*100)/100, a=avgOf(py);
+  if(!(b>0)||a==null){box.innerHTML='';return;}
+  box.innerHTML=`<div class="note info">${DB.cur-1}年末の残高 <b class="inl">${usd(b)}</b>（単価 <b class="inl">${rate(a)}</b>）がまだ繰り越されていません。<br><button class="btn sm" style="margin-top:8px" onclick="addCarry()">${DB.cur}年へ繰越を記録</button></div>`;
+}
+function addCarry(){
+  const py=DB.years[DB.cur-1];if(!py)return;
+  const b=Math.round(balOf(py)*100)/100, a=avgOf(py);
+  if(!(b>0)||a==null)return;
+  if(!confirm(`${DB.cur-1}年末の残高 ${usd(b)} を、単価 ${rate(a)} ¥/$ のまま ${DB.cur}年の台帳へ繰り越します。\n${DB.cur-1}年の記録はそのまま残ります。続けますか？`))return;
+  Y().lots.unshift({id:uid(),date:`${DB.cur}-01-01`,jpy:b*a,usd:b,note:`前年繰越（${DB.cur-1}年末・単価${rate(a)}）`,carry:true});
+  save();renderUsd();renderJudge();renderSum();
+}
 
 /* ================= MMF ================= */
 function addMmf(){
@@ -582,8 +713,8 @@ function renderSum(){
 ─ 申告ルート          : ${route}
 
 ＜ドルプール（総平均）＞
-  残高 ${usd(usdBal())} / 単価 ${avg!=null?rate(avg):'—'} ¥/$ / 現在ﾚｰﾄ ${y.spot!=null?rate(y.spot):'—'}
-  MMF移動シグナル : ${(avg!=null&&y.spot!=null)?(y.spot<=avg?'GO（差益なし）':'待機（差益実現）'):'—'}
+  残高 ${usd(usdBal())} / 単価 ${avg!=null?rate(avg):'—'} ¥/$ / 現在ﾚｰﾄ ${y.spot!=null?rate(y.spot)+'（'+(isManual(y)?'手入力':y.spotSrc)+'・'+rateWhen(y)+'）':'—'}
+  MMF移動シグナル : ${sigLabel(avg,y)}
 
 ＜外貨建MMF（特定・源泉あり／原則申告不要）＞
   合計 ${usd(mu)} / 取得計 ${yen(mj)} / 平均ﾚｰﾄ ${mu>0?rate(mj/mu):'—'} ¥/$
@@ -682,7 +813,7 @@ function renderBackupBar(){
 function resetYear(){
   if(!confirm(DB.cur+'年分のデータを消去します。元に戻せません。\n先に「書き出す」で控えを取りましたか？')) return;
   if(!confirm('本当に'+DB.cur+'年分を消去しますか？')) return;
-  DB.years[DB.cur]=blank();save();renderAll();
+  DB.years[DB.cur]=blank(DB.cur);save();renderAll();
 }
 
 /* ================= boot ================= */
@@ -691,13 +822,15 @@ function renderAll(){
   spotEl.value=Y().spot!=null?Y().spot:'';
   const f=Y().ftc||{};document.getElementById('ftc_for').value=f.f||'';document.getElementById('ftc_tax').value=f.t||'';document.getElementById('ftc_fi').value=f.fi||'';document.getElementById('ftc_ti').value=f.ti||'';
   const fu=Y().furu||{};document.getElementById('fu_don').value=fu.don||'';document.getElementById('fu_sal').value=fu.sal||'';document.getElementById('fu_mode').value=fu.mode||'onestop';
-  renderJudge();renderUsd();renderMmf();renderDiv();renderSum();renderBackupBar();
+  renderRateMeta();renderJudge();renderUsd();renderMmf();renderDiv();renderSum();renderBackupBar();
 }
 document.querySelectorAll('input[type=date]').forEach(i=>{
   const d=new Date();
   i.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 });
 renderAll();
+autoRate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoRate();});
 </script>
 </body>
 </html>
